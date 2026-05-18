@@ -1,0 +1,98 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    
+    function incoming() {
+      return request.resource.data;
+    }
+    
+    function existing() {
+      return resource.data;
+    }
+    
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    
+    function isSuperAdmin() {
+      return request.auth != null && request.auth.token.email == 'tarjetaocio@gmail.com' && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSuperAdmin() || (isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true);
+    }
+
+    function isValidUserCreate(data) {
+      return data.keys().hasAll(['email', 'isAdmin', 'createdAt']) 
+        && data.keys().size() == 3
+        && data.email is string && data.email.size() > 0 && data.email.size() <= 200
+        && data.isAdmin is bool
+        && data.createdAt == request.time;
+    }
+
+    function isValidUserUpdate(data) {
+      return data.email is string && data.email.size() > 0 && data.email.size() <= 200
+        && data.isAdmin is bool
+        && data.createdAt == existing().createdAt;
+    }
+
+    function isValidFlatCreate(data) {
+      return data.keys().hasAll(['name', 'location', 'score', 'rentability', 'daily', 'type', 'image', 'status', 'managedBy', 'createdAt', 'updatedAt']) 
+        && data.keys().hasOnly(['name', 'location', 'score', 'rentability', 'daily', 'type', 'image', 'status', 'managedBy', 'createdAt', 'updatedAt', 'analysis'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && data.location is string && data.location.size() > 0 && data.location.size() <= 200
+        && data.score is number
+        && data.rentability is string && data.rentability.size() > 0 && data.rentability.size() <= 100
+        && data.daily is string && data.daily.size() > 0 && data.daily.size() <= 100
+        && data.type is string && data.type.size() > 0 && data.type.size() <= 100
+        && data.image is string && data.image.size() > 0 && data.image.size() <= 1000
+        && data.status is string && data.status.size() > 0 && data.status.size() <= 100
+        && data.managedBy is string && data.managedBy.size() > 0 && data.managedBy.size() <= 100
+        && (!data.keys().hasAll(['analysis']) || data.analysis is map)
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidFlatUpdate(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && data.location is string && data.location.size() > 0 && data.location.size() <= 200
+        && data.score is number
+        && data.rentability is string && data.rentability.size() > 0 && data.rentability.size() <= 100
+        && data.daily is string && data.daily.size() > 0 && data.daily.size() <= 100
+        && data.type is string && data.type.size() > 0 && data.type.size() <= 100
+        && data.image is string && data.image.size() > 0 && data.image.size() <= 1000
+        && data.status is string && data.status.size() > 0 && data.status.size() <= 100
+        && data.managedBy is string && data.managedBy.size() > 0 && data.managedBy.size() <= 100
+        && (!data.keys().hasAll(['analysis']) || data.analysis is map)
+        && data.createdAt == existing().createdAt
+        && data.updatedAt == request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(userId) && request.auth.uid == userId
+                    && isValidUserCreate(incoming()) 
+                    && (incoming().isAdmin == false || isSuperAdmin());
+      allow update: if isAdmin() && isValidId(userId) && isValidUserUpdate(incoming())
+                    && incoming().diff(existing()).affectedKeys().hasOnly(['isAdmin']);
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /flats/{flatId} {
+      allow get: if isValidId(flatId);
+      allow list: if true; 
+      allow create: if isAdmin() && isValidId(flatId) && isValidFlatCreate(incoming());
+      allow update: if isAdmin() && isValidId(flatId) && isValidFlatUpdate(incoming())
+                    && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'location', 'score', 'rentability', 'daily', 'type', 'image', 'status', 'managedBy', 'updatedAt', 'analysis']);
+      allow delete: if isAdmin() && isValidId(flatId);
+    }
+  }
+}

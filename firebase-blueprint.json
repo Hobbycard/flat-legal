@@ -1,0 +1,44 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "isAdmin": { "type": "boolean" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["email", "isAdmin", "createdAt"]
+    },
+    "Flat": {
+      "title": "Flat",
+      "description": "Flat listing",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "location": { "type": "string" },
+        "score": { "type": "number" },
+        "rentability": { "type": "string" },
+        "daily": { "type": "string" },
+        "type": { "type": "string" },
+        "image": { "type": "string" },
+        "status": { "type": "string" },
+        "managedBy": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["name", "location", "score", "rentability", "daily", "type", "image", "status", "managedBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profiles"
+    },
+    "flats/{flatId}": {
+      "schema": { "$ref": "#/entities/Flat" },
+      "description": "Flat listings"
+    }
+  }
+}

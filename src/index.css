@@ -1,0 +1,21 @@
+@import url('https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,200..1000;1,200..1000&display=swap');
+@import "leaflet/dist/leaflet.css";
+@import "tailwindcss";
+
+@theme {
+  --color-brand-navy: #0B132B;
+  --color-brand-cyan: #00C8D7;
+  --color-brand-primary: #00C8D7;
+  --color-brand-primary-hover: #00AAB7;
+  --color-brand-accent: #E0FCfe;
+  --color-brand-gray: #ffffff;
+  --color-brand-gray-light: #F4F7FB;
+  
+  --font-sans: "Nunito", ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-brand-gray);
+  color: #334155;
+}
